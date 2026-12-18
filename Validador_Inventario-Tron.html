@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validador de Inventário · Escrita Fiscal TRON</title>
+<style>
+:root{--bg:#edf0f3;--paper:#fff;--ink:#17283a;--mut:#5d6b7a;--line:#d3dae1;--ok:#17754f;--okbg:#e3f4ec;--er:#c0302a;--erbg:#fdeceb;--ac:#1d4f7c;--wa:#fff6dc;--wab:#d9b44a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
+header{background:var(--ink);color:#fff;padding:18px 28px;display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.2px}
+header span{color:#a9b8c8;font-size:14px}
+main{padding:20px 28px;max-width:1500px;margin:auto}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:7px 14px;border-radius:5px}
+button:hover{border-color:var(--ac)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button.mag{background:#f0e6ff;border-color:#8a63c9;color:#3d2270}
+button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+#drop{border:2px dashed #9aa9b8;border-radius:8px;background:var(--paper);padding:38px 20px;text-align:center;transition:.15s}
+#drop.over{border-color:var(--ac);background:#e8f0f8}
+#drop p{margin:4px 0;color:var(--mut)}
+#drop b{font-size:17px;color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:16px 0}
+.card{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--ac);padding:12px 16px;border-radius:4px}
+.card.v{border-left-color:var(--ok)}.card.e{border-left-color:var(--er)}
+.card small{color:var(--mut);display:block}.card .sub{font-size:12px;color:var(--mut);margin-top:5px;line-height:1.35}#inventoryValue{font-size:clamp(18px,2vw,26px);white-space:nowrap}
+.card strong{font-size:30px;font-variant-numeric:tabular-nums;line-height:1.1}
+.card.v strong{color:var(--ok)}.card.e strong{color:var(--er)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:12px}
+.bar .sp{flex:1}
+.bar input,.bar select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink)}
+.bar label{color:var(--mut);font-size:13px}
+.banner{background:var(--wa);border:1px solid var(--wab);padding:10px 14px;border-radius:6px;margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.banner span{flex:1;min-width:240px}
+.wrap{background:var(--paper);border:1px solid var(--line);border-radius:6px;overflow:auto;max-height:68vh;scroll-behavior:smooth}
+table{border-collapse:separate;border-spacing:0;font-size:13px}
+th,td{border-bottom:1px solid var(--line);border-right:1px solid #e6ebf0;padding:0;background:#fff;position:relative}
+th{position:sticky;top:0;background:#dfe6ed;z-index:3;padding:8px 10px;text-align:left;white-space:nowrap;font-weight:600;font-size:12px}
+.s1{position:sticky;left:0;z-index:2;min-width:46px;max-width:46px;text-align:center;color:var(--mut);background:#f4f6f8}
+.s2{position:sticky;left:46px;z-index:2;box-shadow:2px 0 3px -1px rgba(0,0,0,.18)}
+th.s1,th.s2{z-index:4}
+td input{width:100%;min-width:110px;border:0;background:transparent;font:13px ui-monospace,Consolas,monospace;padding:7px 22px 7px 8px;color:var(--ink)}
+td.w2 input{min-width:230px}td.w1 input{min-width:60px}
+td.err{background:var(--erbg);box-shadow:inset 0 0 0 1px var(--er)}
+td.err::after{content:"!";position:absolute;right:4px;top:50%;transform:translateY(-50%);width:15px;height:15px;border-radius:50%;background:var(--er);color:#fff;font:700 11px/15px sans-serif;text-align:center;pointer-events:none}
+tr.bad .s1{background:var(--erbg);color:var(--er);font-weight:700}
+td.s2.err{box-shadow:inset 0 0 0 1px var(--er),2px 0 3px -1px rgba(0,0,0,.18)}
+#tip{position:fixed;z-index:50;background:var(--ink);color:#fff;padding:6px 10px;border-radius:5px;font-size:13px;max-width:320px;pointer-events:none;display:none}
+#toast{position:fixed;bottom:18px;right:18px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;display:none;z-index:60;max-width:380px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;color:var(--mut)}
+.hide{display:none!important}
+.note{color:var(--mut);font-size:13px;margin-top:10px}
+.smart-suggestions{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px;margin:12px 0}.smart-suggestions h2{font-size:16px;margin:0 0 6px}.smart-suggestions p{margin:0 0 12px;color:var(--mut);font-size:13px}.suggestion-list{display:grid;gap:10px}.suggestion-item{display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,2fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:10px}.suggestion-item select,.suggestion-item input{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:5px;min-width:0}.suggestion-item small{display:block;color:var(--mut)}@media(max-width:700px){.suggestion-item{grid-template-columns:1fr}.suggestion-item button{width:100%}}
+.diagnostics{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px;margin:12px 0}
+.diagnostics h2{font-size:16px;margin:0 0 10px}.issue-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.issue-btn{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:10px;width:100%;padding:9px 11px;background:#fff}
+.issue-btn.active{border-color:var(--ac);background:#edf4fb}.issue-btn small{color:var(--mut)}
+.pill-count{font-size:12px;font-weight:700;border-radius:20px;padding:2px 8px;background:var(--erbg);color:var(--er);white-space:nowrap}
+.pill-count.warn{background:var(--wa);color:#765900}.statusline{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;color:var(--mut);font-size:13px}
+tr.warn .s1{background:var(--wa);color:#765900;font-weight:700}td.warn{background:#fff8e6;box-shadow:inset 0 0 0 1px #d9b44a}
+td.warn::after{content:"i";position:absolute;right:4px;top:50%;transform:translateY(-50%);width:15px;height:15px;border-radius:50%;background:#b58b18;color:#fff;font:700 11px/15px sans-serif;text-align:center;pointer-events:none}
+tr.bad .s1{background:var(--erbg);color:var(--er)}
+@media(max-width:700px){.issue-grid{grid-template-columns:1fr}}
+@media(max-width:700px){main{padding:14px}.cards{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><h1>Validador de Inventário</h1><span>Leiaute Escrita Fiscal · TRON Informática · 20 colunas</span></header>
+<main>
+<div id="drop" tabindex="0">
+  <b>Arraste o arquivo CSV de inventário aqui</b>
+  <p>ou escolha um arquivo do computador</p>
+  <p><button class="pri" id="pick">Escolher arquivo</button> <button id="demo">Carregar exemplo com erros</button></p>
+  <input type="file" id="file" accept=".csv,.txt,text/csv" class="hide">
+</div>
+
+<section id="app" class="hide">
+  <div id="banner" class="banner hide"><span id="bmsg"></span><button class="pri" id="bfix">Corrigir Cabeçalho Automaticamente</button></div>
+  <div class="cards">
+    <div class="card"><small>Total de itens</small><strong id="nT">0</strong></div>
+    <div class="card v"><small>Linhas válidas</small><strong id="nV">0</strong></div>
+    <div class="card e"><small>Linhas com erro</small><strong id="nE">0</strong></div>
+    <div class="card"><small>Itens distintos</small><strong id="nDistinct">0</strong><div class="sub">Referências únicas preenchidas</div></div>
+    <div class="card v"><small>Valor total do inventário</small><strong id="inventoryValue">R$ 0,00</strong><div class="sub" id="inventoryCalcInfo">Calculado pelas quantidades e preços válidos</div></div>
+  </div>
+  <section id="smartSuggestions" class="smart-suggestions hide" aria-label="Sugestões de preenchimento inteligente"><h2>Preenchimento inteligente</h2><p>Quando houver mais de um valor possível, escolha qual deve ser aplicado somente às células vazias.</p><div id="suggestionList" class="suggestion-list"></div></section>
+  <section class="diagnostics" aria-label="Painel de diagnóstico">
+    <h2>Painel de diagnóstico</h2>
+    <div class="issue-grid" id="issueGrid"></div>
+    <div class="statusline" id="diagSummary"></div>
+  </section>
+  <div class="bar">
+    <button id="fAll" class="on">Mostrar Todos</button>
+    <button id="fErr">Mostrar Apenas Problemas</button>
+    <label for="severityFilter">Severidade:</label>
+    <select id="severityFilter"><option value="all">Todas</option><option value="error">Erros críticos</option><option value="warning">Avisos</option></select>
+    <span class="sp"></span>
+    <button class="mag" id="magic" title="Normaliza espaços, datas simples e números sem alterar dados ambíguos">✨ Autoajuste inteligente</button>
+  </div>
+  <div class="bar">
+    <label for="mcol">Preencher em massa:</label>
+    <select id="mcol"></select>
+    <input id="mval" placeholder="valor padrão" size="14">
+    <label><input type="checkbox" id="mall"> substituir também células preenchidas</label>
+    <button id="mgo">Aplicar na coluna</button>
+    <span class="sp"></span>
+    <button id="newf">Abrir outro arquivo</button>
+    <button class="pri" id="exp">Exportar CSV para TRON</button>
+  </div>
+  <div class="wrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+  <div class="pager"><button id="pp">‹ Anterior</button><span id="pinfo"></span><button id="pn">Próxima ›</button></div>
+  <p class="note">Edite as células diretamente. A validação é atualizada após a edição. Erros críticos impedem a exportação; avisos podem ser revisados sem bloquear o arquivo. O CSV é gerado em UTF-8, separado por ponto e vírgula e com quebra de linha CRLF.</p>
+</section>
+</main>
+<div id="tip"></div><div id="toast" role="status"></div>
+
+<script>
+const COLS="REFERENCIA;DESCRICAO;UNIDADEMEDIDA;CODIGOBARRAS;MARCA;SECAO;MES;ANO;QUANTIDADE;PRECOCUSTO;PERCENTUALLUCRO;OBSERVACAO;BASEICMS;VALORICMS;CONTASPED;BASEIR;NCM;MOTIVODOINVENTARIO;CODIGODEPOSSEDOPRODUTO;CSTICMS".split(";");
+const TYPES=["T","T","T","T","T","T","I","I","N","N","N","T","N","N","T","N","C","C","C","T"];
+// Obrigatoriedade conforme os campos destacados em vermelho na tela do sistema.
+const REQ=new Set([0,1,2,5,6,7,8,9]);
+const S={rows:[],issue:null,names:[],filter:"all",category:"all",severity:"all",page:0,size:100};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const isBlank=v=>String(v??"").trim()==="";
+
+function fieldIssue(i,v){
+  const t=TYPES[i], value=String(v??"");
+  if(/[;\r\n]/.test(value))return {category:"Caracteres delimitadores",severity:"error",message:"O campo contém ponto e vírgula ou quebra de linha, caractere que pode deslocar colunas ou quebrar registros na importação."};
+  if(value!==value.trim())return {category:"Espaços excedentes",severity:"warning",message:"Há espaços antes ou depois do valor. O autoajuste pode removê-los."};
+  if(value==="")return REQ.has(i)?{category:"Campos obrigatórios",severity:"error",message:COLS[i]+" é obrigatório."}:null;
+  if(t==="T"){
+    if(i===19&&!/^\d{3}$/.test(value))return {category:"Formato de código",severity:"error",message:"CST-ICMS, quando informado, deve conter 3 dígitos (origem + situação), por exemplo: 000 ou 060."};
+    return null;
+  }
+  if(t==="I"){
+    if(value.startsWith("-"))return {category:"Formato numérico",severity:"error",message:"Valor negativo não é permitido."};
+    if(!/^\d+$/.test(value))return {category:i===6||i===7?"Mês e ano":"Formato numérico",severity:"error",message:"Informe somente números inteiros."};
+    if(i===6&&!(+value>=1&&+value<=12))return {category:"Mês e ano",severity:"error",message:"Mês deve ser informado de 1 a 12."};
+    if(i===7&&!/^\d{4}$/.test(value))return {category:"Mês e ano",severity:"error",message:"Ano deve conter quatro dígitos, por exemplo: 2026."};
+    return null;
+  }
+  if(t==="C"){
+    if(!/^\d+$/.test(value))return {category:"Formato de código",severity:"error",message:"Use apenas dígitos, sem pontos ou traços."};
+    if(i===16&&value.length!==8)return {category:"Formato de código",severity:"error",message:"NCM, quando informado, deve conter 8 dígitos."};
+    return null;
+  }
+  if(value.startsWith("-"))return {category:"Formato numérico",severity:"error",message:"Valor negativo não é permitido."};
+  if(value.includes(","))return {category:"Formato numérico",severity:"error",message:"Use ponto como separador decimal, sem separador de milhar."};
+  if(!/^\d+(\.\d+)?$/.test(value))return {category:"Formato numérico",severity:"error",message:"Informe somente dígitos e ponto decimal."};
+  const [a,b=""]=value.split(".");
+  if(a.length>13)return {category:"Formato numérico",severity:"error",message:"Máximo de 13 posições inteiras."};
+  if(b.length>2)return {category:"Formato numérico",severity:"error",message:"Máximo de 2 casas decimais."};
+  return null;
+}
+function allIssues(){
+  const out=[]; const seen=new Map();
+  S.rows.forEach((r,ri)=>{
+    r.forEach((v,ci)=>{const issue=fieldIssue(ci,v);if(issue)out.push({...issue,row:ri,col:ci});});
+    const ref=String(r[0]??"").trim();
+    if(ref){const key=ref.toLocaleUpperCase("pt-BR");if(!seen.has(key))seen.set(key,[]);seen.get(key).push(ri);}
+  });
+  for(const indexes of seen.values())if(indexes.length>1)indexes.forEach(ri=>out.push({row:ri,col:0,category:"Referências duplicadas",severity:"error",message:`Referência duplicada. Também aparece nas linhas ${indexes.filter(x=>x!==ri).map(x=>x+1).join(", ")}.`}));
+  return out;
+}
+const issuesByRow=()=>{const map=new Map();allIssues().forEach(x=>{if(!map.has(x.row))map.set(x.row,[]);map.get(x.row).push(x)});return map;};
+const rowIssues=i=>issuesByRow().get(i)||[];
+const hasCritical=i=>rowIssues(i).some(x=>x.severity==="error");
+const hasProblem=i=>rowIssues(i).length>0;
+
+function parse(text){
+  const first=text.split(/\r?\n/)[0]||"";const cnt=c=>first.split(c).length;
+  const sep=cnt(";")>=cnt(",")&&cnt(";")>=cnt("\t")?";":(cnt("\t")>cnt(",")?"\t":",");
+  const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else if(c==='"')q=true;else if(c===sep){row.push(f);f="";}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(f);rows.push(row);row=[];f="";}
+    else f+=c;
+  }
+  if(f!==""||row.length){row.push(f);rows.push(row);}
+  return rows.filter(r=>r.some(x=>x.trim()!==""));
+}
+function load(text,name){
+  text=text.replace(/^\uFEFF/,"");let rows=parse(text);if(!rows.length){toast("O arquivo está vazio.");return;}
+  const names=rows[0].map(x=>x.trim().toUpperCase()),hasHeader=names.some(n=>COLS.includes(n));
+  S.issue=null;S.names=names;
+  if(hasHeader){const exact=names.length===20&&COLS.every((c,i)=>names[i]===c);const all=COLS.every(c=>names.includes(c));if(!exact)S.issue=all?"order":"names";rows=rows.slice(1);}else S.issue="missing";
+  let fixedCols=0;S.rows=rows.map(r=>{if(r.length!==20)fixedCols++;r=r.slice(0,20);while(r.length<20)r.push("");return r;});
+  $("drop").classList.add("hide");$("app").classList.remove("hide");S.filter="all";S.category="all";S.severity="all";S.page=0;$("severityFilter").value="all";sync();render();renderSmartSuggestions();
+  if(fixedCols)toast(fixedCols+" linha(s) não tinham 20 colunas; colunas extras foram descartadas e ausentes foram completadas.");
+}
+function sync(){
+  const b=$("banner"),m={order:"O cabeçalho contém as 20 colunas, mas está fora de ordem. A correção reorganiza os dados pelo nome das colunas.",names:"O cabeçalho não corresponde integralmente ao leiaute. A correção assumirá que os dados já estão na ordem TRON.",missing:"O arquivo não possui cabeçalho. A correção assumirá que os dados já estão na ordem TRON."};
+  b.classList.toggle("hide",!S.issue);if(S.issue)$("bmsg").textContent=m[S.issue];stats();diagnostics();
+}
+function stats(){
+  const map=issuesByRow(),critical=new Set(),warn=new Set();map.forEach((list,i)=>{if(list.some(x=>x.severity==="error"))critical.add(i);if(list.some(x=>x.severity==="warning"))warn.add(i);});
+  $("nT").textContent=S.rows.length;$("nE").textContent=critical.size;$("nV").textContent=S.rows.length-critical.size;
+  const references=new Set();
+  let inventoryTotal=0,calculatedRows=0;
+  S.rows.forEach(r=>{
+    const ref=String(r[0]??"").trim();
+    if(ref)references.add(ref.toLocaleUpperCase("pt-BR"));
+    const qty=String(r[8]??"").trim(),cost=String(r[9]??"").trim();
+    if(/^\d+(?:\.\d+)?$/.test(qty)&&/^\d+(?:\.\d+)?$/.test(cost)){
+      const q=Number(qty),p=Number(cost);
+      if(Number.isFinite(q)&&Number.isFinite(p)){inventoryTotal+=q*p;calculatedRows++;}
+    }
+  });
+  $("nDistinct").textContent=references.size.toLocaleString("pt-BR");
+  $("inventoryValue").textContent=inventoryTotal.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+  $("inventoryCalcInfo").textContent=`Calculado em ${calculatedRows.toLocaleString("pt-BR")} linha(s) com quantidade e preço válidos`;
+  $("exp").disabled=critical.size>0||!!S.issue;$("exp").title=critical.size?"Corrija os erros críticos antes de exportar.":"Exportar arquivo validado.";
+}
+function diagnostics(){
+  const issues=allIssues(),cats=["Campos obrigatórios","Referências duplicadas","Caracteres delimitadores","Mês e ano","Formato numérico","Formato de código","Espaços excedentes"];
+  const grid=$("issueGrid");grid.innerHTML="";
+  cats.forEach(cat=>{const list=issues.filter(x=>x.category===cat);if(!list.length)return;const rows=new Set(list.map(x=>x.row));const critical=list.some(x=>x.severity==="error");const btn=document.createElement("button");btn.className="issue-btn"+(S.category===cat?" active":"");btn.innerHTML=`<span>${cat}<br><small>${rows.size} linha(s) · ${list.length} ocorrência(s)</small></span><span class="pill-count ${critical?"":"warn"}">${list.length}</span>`;btn.onclick=()=>{S.category=S.category===cat?"all":cat;S.filter=S.category==="all"?"all":"problem";S.page=0;$("fAll").classList.toggle("on",S.filter==="all");$("fErr").classList.toggle("on",S.filter!=="all");render();diagnostics();};grid.appendChild(btn);});
+  if(!issues.length)grid.innerHTML='<span style="color:var(--ok)">Nenhum problema identificado. O arquivo está validado.</span>';
+  const errors=issues.filter(x=>x.severity==="error").length,warnings=issues.filter(x=>x.severity==="warning").length;
+  $("diagSummary").textContent=`${errors} erro(s) crítico(s) · ${warnings} aviso(s) · ${new Set(issues.filter(x=>x.severity==="error").map(x=>x.row)).size} linha(s) com bloqueio`;
+}
+function render(){
+  $("thead").innerHTML="<tr><th class='s1'>#</th>"+COLS.map((c,i)=>`<th class="${i===0?"s2":""}">${c} <small style="color:#5d6b7a">${TYPES[i]}${REQ.has(i)?" · *":""}</small></th>`).join("")+"</tr>";
+  const issueMap=issuesByRow(),idx=[];
+  S.rows.forEach((r,i)=>{const list=issueMap.get(i)||[];const catOK=S.category==="all"||list.some(x=>x.category===S.category);const sevOK=S.severity==="all"||list.some(x=>x.severity===S.severity);const filterOK=S.filter==="all"||list.length>0;if(catOK&&sevOK&&filterOK)idx.push(i);});
+  const pages=Math.max(1,Math.ceil(idx.length/S.size));S.page=Math.min(S.page,pages-1);const slice=idx.slice(S.page*S.size,(S.page+1)*S.size);
+  $("tbody").innerHTML=slice.map(i=>rowHTML(i,issueMap.get(i)||[])).join("")||`<tr><td colspan="21" style="padding:24px;text-align:center;color:#5d6b7a">Nenhum registro corresponde aos filtros selecionados.</td></tr>`;
+  $("pinfo").textContent=`Página ${S.page+1} de ${pages} · ${idx.length} linha(s)`;$("pp").disabled=S.page===0;$("pn").disabled=S.page>=pages-1;
+}
+function rowHTML(i,list){
+  const byCol=new Map();list.forEach(x=>{if(!byCol.has(x.col))byCol.set(x.col,[]);byCol.get(x.col).push(x);});
+  const critical=list.some(x=>x.severity==="error"),warning=list.some(x=>x.severity==="warning");
+  return `<tr data-r="${i}" class="${critical?"bad":warning?"warn":""}"><td class="s1">${i+1}</td>`+S.rows[i].map((v,c)=>{const cell=byCol.get(c)||[],err=cell.some(x=>x.severity==="error"),warn=cell.some(x=>x.severity==="warning"),msg=cell.map(x=>x.message).join(" | ");return `<td class="${c===0?"s2 ":""}${c===1?"w2 ":""}${c===6||c===7||c===17||c===18?"w1 ":""}${err?"err":warn?"warn":""}" data-c="${c}" ${msg?`data-m="${esc(msg)}"`:""}><input value="${esc(v)}" aria-label="${COLS[c]} linha ${i+1}"></td>`;}).join("")+"</tr>";
+}
+const tb=$("tbody"),tip=$("tip");
+tb.addEventListener("change",e=>{const td=e.target.closest("td[data-c]");if(!td)return;S.rows[+td.parentNode.dataset.r][+td.dataset.c]=e.target.value;stats();diagnostics();render();renderSmartSuggestions();});
+function showTip(e){const td=e.target.closest&&e.target.closest("td[data-m]");if(!td){tip.style.display="none";return;}const r=td.getBoundingClientRect();tip.textContent=td.dataset.m;tip.style.display="block";tip.style.left=Math.max(8,Math.min(r.left,innerWidth-340))+"px";tip.style.top=(r.bottom+4+tip.offsetHeight>innerHeight?r.top-tip.offsetHeight-4:r.bottom+4)+"px";}
+tb.addEventListener("mouseover",showTip);tb.addEventListener("focusin",showTip);tb.addEventListener("mouseout",()=>tip.style.display="none");tb.addEventListener("focusout",()=>tip.style.display="none");
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",5000);}
+$("bfix").onclick=()=>{if(S.issue==="order"){const map=COLS.map(c=>S.names.indexOf(c));if(map.every(k=>k>=0))S.rows=S.rows.map(r=>map.map(k=>r[k]??""));}S.issue=null;sync();render();renderSmartSuggestions();toast("Cabeçalho ajustado. Confira os dados antes de exportar.");};
+$("fAll").onclick=()=>{S.filter="all";S.category="all";S.page=0;$("fAll").classList.add("on");$("fErr").classList.remove("on");diagnostics();render();};
+$("fErr").onclick=()=>{S.filter="problem";S.category="all";S.page=0;$("fErr").classList.add("on");$("fAll").classList.remove("on");diagnostics();render();};
+$("severityFilter").onchange=e=>{S.severity=e.target.value;S.page=0;render();};$("pp").onclick=()=>{S.page--;render();};$("pn").onclick=()=>{S.page++;render();};
+function fixN(v){v=v.replace(/R\$/gi,"").replace(/\s/g,"");if(v==="")return "0.00";if(v.includes(","))v=v.replace(/\./g,"").replace(",",".");else if((v.match(/\./g)||[]).length>1)v=v.replace(/\./g,"");return v;}
+function monthNumber(v){const m={janeiro:"01",fevereiro:"02",março:"03",marco:"03",abril:"04",maio:"05",junho:"06",julho:"07",agosto:"08",setembro:"09",outubro:"10",novembro:"11",dezembro:"12"};return m[v.toLocaleLowerCase("pt-BR")]||v;}
+const SMART_COLS=[{col:5,label:"Seção"},{col:6,label:"Mês"},{col:7,label:"Ano"}];
+function distinctValues(col){return [...new Set(S.rows.map(r=>String(r[col]??"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR",{numeric:true,sensitivity:"base"}));}
+function fillBlankColumn(col,value){let count=0;S.rows.forEach(r=>{if(isBlank(r[col])){r[col]=value;count++;}});return count;}
+function renderSmartSuggestions(){
+  const root=$("smartSuggestions"),list=$("suggestionList");list.innerHTML="";let shown=0;
+  SMART_COLS.forEach(({col,label})=>{
+    const blanks=S.rows.filter(r=>isBlank(r[col])).length,values=distinctValues(col);
+    if(!blanks||values.length<2)return;shown++;
+    const item=document.createElement("div");item.className="suggestion-item";
+    const info=document.createElement("div");info.innerHTML=`<strong>${label}</strong><small>${blanks} célula(s) vazia(s) · ${values.length} valores encontrados</small>`;
+    const select=document.createElement("select");select.setAttribute("aria-label",`Valor para preencher ${label}`);
+    values.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;select.appendChild(o);});
+    const other=document.createElement("option");other.value="__OTHER__";other.textContent="Informar outro valor";select.appendChild(other);
+    const custom=document.createElement("input");custom.placeholder=`Digite outro valor para ${label}`;custom.className="hide";custom.setAttribute("aria-label",`Outro valor para ${label}`);
+    select.addEventListener("change",()=>custom.classList.toggle("hide",select.value!=="__OTHER__"));
+    const controls=document.createElement("div");controls.style.display="grid";controls.style.gridTemplateColumns="minmax(130px,1fr)";controls.style.gap="6px";controls.append(select,custom);
+    const apply=document.createElement("button");apply.className="pri";apply.textContent="Preencher vazios";
+    apply.onclick=()=>{const value=select.value==="__OTHER__"?custom.value.trim():select.value;if(!value){toast(`Informe um valor válido para ${label}.`);return;}const n=fillBlankColumn(col,value);stats();diagnostics();render();renderSmartSuggestions();toast(`${label}: ${n} célula(s) preenchida(s) com “${value}”.`);};
+    item.append(info,controls,apply);list.appendChild(item);
+  });
+  root.classList.toggle("hide",shown===0);
+}
+$("magic").onclick=()=>{
+  let changed=0,autoFilled=0;
+  S.rows.forEach(r=>r.forEach((v,i)=>{let x=String(v);const t=TYPES[i];if(t==="T"||t==="C"||t==="I")x=x.trim();if(t==="C")x=x.replace(/[.\-\s]/g,"");if(t==="N")x=fixN(x.trim());if(t==="I"&&i===6)x=monthNumber(x);if(t==="N"&&x==="")x="0.00";if(x!==v){r[i]=x;changed++;}}));
+  SMART_COLS.forEach(({col})=>{const values=distinctValues(col);if(values.length===1)autoFilled+=fillBlankColumn(col,values[0]);});
+  stats();diagnostics();render();renderSmartSuggestions();
+  const total=changed+autoFilled;toast(total?`${changed} ajuste(s) de formato e ${autoFilled} preenchimento(s) por contexto. Revise as sugestões restantes.`:"Nenhum ajuste automático seguro foi identificado.");
+};
+$("mcol").innerHTML=COLS.map((c,i)=>`<option value="${i}">${c}</option>`).join("");
+$("mgo").onclick=()=>{const c=+$ ("mcol").value,v=$("mval").value.trim();if(v===""){toast("Informe o valor padrão.");return;}let n=0;S.rows.forEach(r=>{if($("mall").checked||r[c].trim()===""){if(r[c]!==v){r[c]=v;n++;}}});stats();diagnostics();render();renderSmartSuggestions();toast(`${COLS[c]}: ${n} célula(s) preenchida(s).`);};
+function fmt(i,v){const t=TYPES[i];v=String(v).trim();if(t==="N")return v===""?"0.00":v;if(t==="I"&&v==="")v="0";return '"'+v.replace(/"/g,'""')+'"';}
+$("exp").onclick=()=>{const issues=allIssues(),errors=issues.filter(x=>x.severity==="error").length,warnings=issues.filter(x=>x.severity==="warning").length;if(S.issue){toast("Corrija ou confirme o cabeçalho antes de exportar.");return;}if(errors){toast("Exportação bloqueada: corrija os erros críticos.");return;}if(warnings&&!confirm(`Há ${warnings} aviso(s) de formatação. Deseja exportar mesmo assim?`))return;const out=[COLS.join(";")].concat(S.rows.map(r=>r.map((v,i)=>fmt(i,v)).join(";")));const blob=new Blob([out.join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="inventario_tron.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("Arquivo inventario_tron.csv gerado.");};
+function readFile(f){const rd=new FileReader();rd.onload=()=>{let t=new TextDecoder("utf-8").decode(rd.result);if(t.includes("\uFFFD"))t=new TextDecoder("windows-1252").decode(rd.result);load(t,f.name);};rd.readAsArrayBuffer(f);}
+const drop=$("drop");$("pick").onclick=()=>$("file").click();$("newf").onclick=()=>{$("app").classList.add("hide");drop.classList.remove("hide");$("file").value="";S.rows=[];};$("file").onchange=e=>e.target.files[0]&&readFile(e.target.files[0]);
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));drop.addEventListener("drop",e=>e.dataTransfer.files[0]&&readFile(e.dataTransfer.files[0]));
+$("demo").onclick=()=>load(`REFERENCIA;DESCRICAO;UNIDADEMEDIDA;CODIGOBARRAS;MARCA;SECAO;MES;ANO;QUANTIDADE;PRECOCUSTO;PERCENTUALLUCRO;OBSERVACAO;BASEICMS;VALORICMS;CONTASPED;BASEIR;NCM;MOTIVODOINVENTARIO;CODIGODEPOSSEDOPRODUTO;CSTICMS
+"0000011123";"Produto teste";"UN";"3265465465465465465465";"Marca Teste";"Secao Teste";"01";"2026";15;12.45;10.00;"Observacao teste";100.00;17.00;"11110001";100.00;"39233000";"01";"1";"000"
+"0000011124";"Caixa organizadora ";"CX";"";"Marca B";"";"Janeiro";"2026";"2,5";"1.200,50";"";"";"";"";"";"";"3923.30.00";"01";"1";"060"
+"0000011123";"Parafuso; sextavado";"";"";"";"Seção 2";"13";"2026";10;-5.00;0;"Linha\nquebrada";0;0;"";0;"";"01";"";""`,"exemplo.csv");
+</script>
+</body>
+</html>
